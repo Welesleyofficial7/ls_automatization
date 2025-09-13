@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  label-studio:
+    image: heartexlabs/label-studio:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - LABEL_STUDIO_ML_BACKENDS=http://ml-backend:9090
+      - LABEL_STUDIO_USERNAME=admin@localhost
+      - LABEL_STUDIO_PASSWORD=password
+      - LABEL_STUDIO_BASE_DATA_DIR=/data
+    volumes:
+      - ./label-studio/data:/data  # Правильный путь к данным
+    depends_on:
+      - ml-backend
+    restart: unless-stopped
+
+  ml-backend:
+    build: ./ml-backend
+    ports:
+      - "9090:9090"
+    environment:
+      - MODEL_FILE=/app/best11n_vag_seg_20250830.pt
+      - LABEL_STUDIO_DATA_DIR=/label-studio-data
+    volumes:
+      - ./ml-backend/models:/app/models
+      - ./label-studio/data:/label-studio-data:ro  # Монтируем данные Label Studio
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
